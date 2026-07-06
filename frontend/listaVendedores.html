@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Lista de Vendedores</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .linha-selecionada {
+            background-color: #198754 !important;
+            color: white;
+            font-weight: bold;
+        }
+
+        th, td {
+            text-align: center;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+<div>
+    <div class="card shadow">
+        <div class="card-header bg-success text-white text-center">
+            <h4>LISTA DE VENDEDORES</h4>
+        </div>
+
+        <div class="card-body">
+            <button class="btn btn-secondary mb-3" onclick="voltar()">Voltar</button>
+            <button class="btn btn-primary mb-3" onclick="cadastrar()">Cadastrar Novo Vendedor</button>
+            <button id="btnVendasVendedor" class="btn btn-warning mb-3" onclick="abrirVendasPorVendedor()" disabled>
+                Vendas por Vendedor
+            </button>
+            <button class="btn btn-success mb-3" onclick="listarVendedores()">Atualizar Lista</button>
+
+            <input
+                    type="text"
+                    id="buscaNome"
+                    class="form-control mb-3"
+                    placeholder="Buscar por nome do vendedor..."
+                    oninput="filtrarLista()"
+            />
+
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>Ativo</th>
+                    <th>Inativo</th>
+                    <th>Data Cadastro</th>
+                </tr>
+                </thead>
+                <tbody id="tabela-vendedores"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { ipcRenderer } = require('electron');
+    let listaGlobal = [];
+    let vendedorSelecionado = null;
+    let vendasPorVendedor = {};
+
+    function voltar() {
+        window.location.href = "index.html";
+    }
+
+    function cadastrar() {
+        window.location.href = "vendedor.html";
+    }
+
+    function listarVendedores() {
+        ipcRenderer.send("listar-vendedores");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        listarVendedores();
+    });
+
+    ipcRenderer.on("lista-vendedores", (event, lista) => {
+        listaGlobal = lista;
+        vendedorSelecionado = null;
+        atualizarBotaoVendas();
+        renderizarTabela(listaGlobal);
+    });
+
+    ipcRenderer.on("erro-vendedor", (event, msg) => {
+        alert("Erro: " + msg);
+    });
+
+    function renderizarTabela(lista) {
+        const tabela = document.getElementById("tabela-vendedores");
+        tabela.innerHTML = "";
+
+        lista.forEach(vendedor => {
+            const ativo = vendedor.ativo === 1;
+            const tr = document.createElement("tr");
+            tr.style.cursor = "pointer";
+
+            tr.innerHTML = `
+                <td>${vendedor.id}</td>
+                <td>${vendedor.nome}</td>
+                <td>
+                    <input
+                        type="radio"
+                        name="status-vendedor-${vendedor.id}"
+                        ${ativo ? "checked" : ""}
+                        onclick="event.stopPropagation()"
+                        onchange="alterarStatus(${vendedor.id}, 1)"
+                    >
+                </td>
+                <td>
+                    <input
+                        type="radio"
+                        name="status-vendedor-${vendedor.id}"
+                        ${!ativo ? "checked" : ""}
+                        onclick="event.stopPropagation()"
+                        onchange="alterarStatus(${vendedor.id}, 0)"
+                    >
+                </td>
+                <td>${formatarData(vendedor.dataCadastro)}</td>
+            `;
+
+            tr.addEventListener("click", () => selecionarVendedor(vendedor, tr));
+
+            if (vendedorSelecionado && vendedorSelecionado.id === vendedor.id) {
+                tr.classList.add("linha-selecionada");
+            }
+
+            tabela.appendChild(tr);
+        });
+    }
+
+    function selecionarVendedor(vendedor, linha) {
+        const tabela = document.getElementById("tabela-vendedores");
+
+        Array.from(tabela.children).forEach(tr => {
+            tr.classList.remove("linha-selecionada");
+        });
+
+        vendedorSelecionado = vendedor;
+        linha.classList.add("linha-selecionada");
+        atualizarBotaoVendas();
+
+        if (vendasPorVendedor[vendedor.id] === undefined) {
+            ipcRenderer.send("verificar-vendas-vendedor", {
+                vendedorId: vendedor.id,
+                origem: "selecao"
+            });
+        } else if (!vendasPorVendedor[vendedor.id]) {
+            alert("Não existe venda no sistema para esse vendedor.");
+        }
+    }
+
+    function atualizarBotaoVendas() {
+        document.getElementById("btnVendasVendedor").disabled = !vendedorSelecionado;
+    }
+
+    function abrirVendasPorVendedor() {
+        if (!vendedorSelecionado) return;
+
+        ipcRenderer.send("verificar-vendas-vendedor", {
+            vendedorId: vendedorSelecionado.id,
+            origem: "abrir"
+        });
+    }
+
+    ipcRenderer.on("vendas-vendedor-verificadas", (event, resultado) => {
+        if (!vendedorSelecionado || resultado.vendedorId !== vendedorSelecionado.id) return;
+
+        vendasPorVendedor[resultado.vendedorId] = resultado.possuiVenda;
+
+        if (!resultado.possuiVenda) {
+            alert("Não existe venda no sistema para esse vendedor.");
+            return;
+        }
+
+        if (resultado.origem !== "abrir") return;
+
+        localStorage.setItem("vendedorVendas", JSON.stringify(vendedorSelecionado));
+        window.location.href = "vendasPorVendedor.html";
+    });
+
+    function alterarStatus(id, ativo) {
+        ipcRenderer.send("atualizar-status-vendedor", { id, ativo });
+    }
+
+    function filtrarLista() {
+        const termo = document.getElementById("buscaNome").value.toLowerCase();
+        const filtrado = listaGlobal.filter(vendedor =>
+            (vendedor.nome || "").toLowerCase().includes(termo)
+        );
+
+        vendedorSelecionado = null;
+        atualizarBotaoVendas();
+        renderizarTabela(filtrado);
+    }
+
+    function formatarData(data) {
+        if (!data) return "";
+        const d = new Date(data);
+        return isNaN(d) ? data : d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR");
+    }
+</script>
+
+</body>
+</html>

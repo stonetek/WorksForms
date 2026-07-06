@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<style>
+    .uppercase {
+        text-transform: uppercase;
+    }
+</style>
+<head>
+    <meta charset="UTF-8">
+    <title>Ordem de Serviço - Óculos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-dark text-warning text-center">
+            <h4>ORDEM DE SERVIÇO - ÓCULOS</h4>
+        </div>
+
+        <div class="card-body">
+            <!-- Dados gerais -->
+            <div class="mb-3">
+                <label class="form-label">Doutor</label>
+                <input type="text" id="doutor" class="form-control uppercase">
+            </div>
+
+            <div class="row">
+                <div class="col">
+                    <label class="form-label">Data Entrada</label>
+                    <input type="date" id="dataEntrega" class="form-control">
+                </div>
+                <div class="col">
+                    <label class="form-label">Previsão Entrega</label>
+                    <input type="date" id="previsaoEntrega" class="form-control">
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Tipo de Lente</label>
+                <input type="text" id="tipoLente" class="form-control uppercase">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Armação</label>
+                <input type="text" id="armacao" class="form-control uppercase">
+            </div>
+
+            <!-- Opções -->
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="aroTotal">
+                <label class="form-check-label">Aro Total</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="parafusada">
+                <label class="form-check-label">Parafusada</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="fioNylon">
+                <label class="form-check-label">Fio de Nylon</label>
+            </div>
+
+            <hr>
+
+            <!-- Receituário -->
+            <span style="color:red; font-size: large">Obeservação: quando OD Esférico for plano escreva PL no campo.</span>
+            <h5>Longe OD</h5>
+            <div class="row">
+                <div class="col">
+                    <label>OD Esférico</label>
+                    <input type="text" step="0.01" id="longe_od_esferico" class="form-control numero-optico esferico">
+                </div>
+                <div class="col">
+                    <label>OD Cilíndrico</label>
+                    <input type="text" step="0.01" id="longe_od_cilindrico" class="form-control numero-optico">
+                </div>
+                <div class="col">
+                    <label>OD Eixo</label>
+                    <input type="text" id="longe_od_eixo" class="form-control numero-optico">
+                </div>
+                <div class="col">
+                    <label>OD DNP</label>
+                    <input type="text" step="0.01" id="longe_od_dnp" class="form-control numero-optico">
+                </div>
+                <div class="col">
+                    <label>CO</label>
+                    <input type="text" step="0.01" id="longe_od_co" class="form-control numero-optico">
+                </div>
+            </div>
+
+            <h5>Longe OE</h5>
+            <div class="row">
+                <div class="col">
+                    <label>OE Esférico</label>
+                    <input type="text" step="0.01" id="longe_oe_esferico" class="form-control numero-optico esferico">
+                </div>
+                <div class="col">
+                    <label>OE Cilíndrico</label>
+                    <input type="text" step="0.01" id="longe_oe_cilindrico" class="form-control numero-optico">
+                </div>
+                <div class="col">
+                    <label>OE Eixo</label>
+                    <input type="text" id="longe_oe_eixo" class="form-control numero-optico">
+                </div>
+                <div class="col">
+                    <label>OE DNP</label>
+                    <input type="text" step="0.01" id="longe_oe_dnp" class="form-control numero-optico">
+                </div>
+            </div>
+
+            <h5>PERTO OD</h5>
+            <div class="row">
+                <div class="col">
+                    <label>OD Esférico</label>
+                    <input type="text" step="0.01" id="perto_od_esferico" class="form-control numero-optico esferico">
+                </div>
+                <div class="col">
+                    <label>OD Cilíndrico</label>
+                    <input type="text" step="0.01" id="perto_od_cilindrico" class="form-control numero-optico">
+                </div>
+                <div class="col">
+                    <label>OD Eixo</label>
+                    <input type="text" id="perto_od_eixo" class="form-control numero-optico">
+                </div>
+                <div class="col">
+                    <label>OD DNP</label>
+                    <input type="text" step="0.01" id="perto_od_dnp" class="form-control numero-optico">
+                </div>
+                <div class="col">
+                    <label>CO</label>
+                    <input type="text" step="0.01" id="perto_od_co" class="form-control numero-optico">
+                </div>
+            </div>
+
+            <h5>PERTO OE</h5>
+            <div class="row">
+                <div class="col">
+                    <label>OE Esférico</label>
+                    <input type="text" step="0.01" id="perto_oe_esferico" class="form-control numero-optico esferico">
+                </div>
+                <div class="col">
+                    <label>OE Cilíndrico</label>
+                    <input type="text" step="0.01" id="perto_oe_cilindrico" class="form-control numero-optico">
+                </div>
+                <div class="col">
+                    <label>OE Eixo</label>
+                    <input type="text" id="perto_oe_eixo" class="form-control numero-optico">
+                </div>
+                <div class="col">
+                    <label>OE DNP</label>
+                    <input type="text" step="0.01" id="perto_oe_dnp" class="form-control numero-optico">
+                </div>
+
+            </div>
+
+            <div class="mb-3 mt-3">
+                <label class="form-label">Adição</label>
+                <input type="text" step="0.01" id="adicao" class="form-control">
+            </div>
+
+            <button class="btn btn-success mt-3" onclick="salvarOS()">Salvar Ordem de Serviço</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { ipcRenderer } = require('electron');
+
+    let osEdicaoId = null;
+
+    window.onload = () => {
+        osEdicaoId = localStorage.getItem("osEdicao");
+
+        if (osEdicaoId) {
+            ipcRenderer.send("buscar-os-por-id", osEdicaoId);
+        }
+    };
+
+    document.querySelectorAll(".uppercase").forEach(input => {
+        input.addEventListener("input", () => {
+            input.value = input.value.toUpperCase();
+        });
+    });
+
+    document.addEventListener("keydown", (e) => {
+
+        const campos = Array.from(document.querySelectorAll("input, select, textarea"));
+        const index = campos.indexOf(document.activeElement);
+
+        if (index === -1) return;
+
+        // ENTER → próximo campo
+        if (e.key === "Enter") {
+            e.preventDefault();
+            if (campos[index + 1]) campos[index + 1].focus();
+        }
+
+        // ↓ seta baixo
+        if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (campos[index + 1]) campos[index + 1].focus();
+        }
+
+        // ↑ seta cima
+        if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (campos[index - 1]) campos[index - 1].focus();
+        }
+    });
+
+    // =======================
+    // FORMATAÇÃO PARA EXIBIÇÃO
+    // =======================
+    function formatarNumero(valor) {
+        if (valor === null || valor === undefined || valor === "") return "";
+
+        const numero = Number(valor);
+        if (isNaN(numero)) return "";
+
+        return numero.toFixed(2).replace(".", ",");
+    }
+
+    // =======================
+    // SETAR VALORES (EDIÇÃO)
+    // =======================
+    function setValor(id, valor) {
+        const el = document.getElementById(id);
+
+        if (el.classList.contains("numero-optico")) {
+            el.value = formatarNumero(valor);
+        } else {
+            el.value = valor ?? "";
+        }
+    }
+
+    // =======================
+    // MÁSCARA PROFISSIONAL
+    // =======================
+    function aplicarMascaraNumero(input) {
+        let valor = input.value;
+
+        valor = valor.replace(/\s/g, "");
+
+        if (input.classList.contains("esferico")) {
+            valor = valor.replace(/[^0-9,+-a-zA-Z]/g, "");
+        } else {
+            valor = valor.replace(/[^0-9,+-]/g, "");
+        }
+
+        // só um + ou -
+        valor = valor.replace(/(?!^)[+-]/g, "");
+
+        // apenas uma vírgula
+        const partes = valor.split(",");
+        if (partes.length > 2) {
+            valor = partes[0] + "," + partes.slice(1).join("");
+        }
+
+        // limitar casas decimais
+        if (valor.includes(",")) {
+            const [inteiro, decimal] = valor.split(",");
+            valor = inteiro + "," + decimal.slice(0, 2);
+        }
+
+        input.value = valor;
+    }
+
+    // =======================
+    // EVENTOS (ÚNICO BLOCO)
+    // =======================
+    document.querySelectorAll(".numero-optico").forEach(input => {
+
+        input.addEventListener("keypress", (e) => {
+
+            // teclas liberadas
+            if (["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab"].includes(e.key)) {
+                return;
+            }
+
+            if (input.classList.contains("esferico")) {
+
+                const permitido = /[0-9,+-a-zA-Z]/;
+
+                if (!permitido.test(e.key)) {
+                    e.preventDefault();
+                }
+
+                // limitar a 2 letras
+                if (/[a-zA-Z]/.test(e.key)) {
+                    const letras = input.value.replace(/[^a-zA-Z]/g, "");
+                    if (letras.length >= 2) {
+                        e.preventDefault();
+                    }
+                }
+
+            } else {
+
+                const permitido = /[0-9,+-]/;
+
+                if (!permitido.test(e.key)) {
+                    e.preventDefault();
+                }
+            }
+        });
+
+        input.addEventListener("input", () => aplicarMascaraNumero(input));
+    });
+
+    // =======================
+    // CONVERSÃO PARA BANCO
+    // =======================
+    function parseNumero(valor) {
+        if (!valor) return null;
+
+        const limpo = valor
+            .replace(/\s/g, "")
+            .replace(",", ".");
+
+        const numero = Number(limpo);
+        return isNaN(numero) ? null : numero;
+    }
+
+    function parseNumero(valor) {
+        if (!valor) return null;
+
+        if (valor.toUpperCase() === "PL") return 0;
+
+        const numero = Number(valor.replace(",", "."));
+        return isNaN(numero) ? null : numero;
+    }
+
+    function formatarNumero(valor) {
+        if (valor === null || valor === undefined) return "";
+
+        if (Number(valor) === 0) return "PL";
+
+        return Number(valor).toFixed(2).replace(".", ",");
+    }
+
+
+
+    //===============
+    const checkboxes = ["aroTotal", "parafusada", "fioNylon"].map(id => document.getElementById(id));
+
+    checkboxes.forEach(cb => {
+        cb.addEventListener("change", () => {
+            if (cb.checked) {
+                // desmarca todos os outros
+                checkboxes.forEach(other => {
+                    if (other !== cb) other.checked = false;
+                });
+            }
+        });
+    });
+
+
+
+    // =======================
+    // SALVAR OS
+    // =======================
+    function salvarOS() {
+
+        let osEdicaoId = Number(localStorage.getItem("osEdicao"));
+        const vendaId = localStorage.getItem("vendaOS");
+
+        if (!vendaId) {
+            alert("Erro: venda não encontrada.");
+            return;
+        }
+
+        const dados = {
+            id: osEdicaoId,
+            vendaId: vendaId,
+            doutor: document.getElementById("doutor").value,
+            dataEntrega: document.getElementById("dataEntrega").value,
+            previsaoEntrega: document.getElementById("previsaoEntrega").value,
+            tipoLente: document.getElementById("tipoLente").value,
+            armacao: document.getElementById("armacao").value,
+
+            aroTotal: document.getElementById("aroTotal").checked ? 1 : 0,
+            parafusada: document.getElementById("parafusada").checked ? 1 : 0,
+            fioNylon: document.getElementById("fioNylon").checked ? 1 : 0,
+            // LONGE OD
+            longe_od_esferico: parseNumero(document.getElementById("longe_od_esferico").value),
+            longe_od_cilindrico: parseNumero(document.getElementById("longe_od_cilindrico").value),
+            longe_od_eixo: parseNumero(document.getElementById("longe_od_eixo").value),
+            longe_od_dnp: parseNumero(document.getElementById("longe_od_dnp").value),
+            longe_od_co: parseNumero(document.getElementById("longe_od_co").value),
+            // LONGE OE
+            longe_oe_esferico: parseNumero(document.getElementById("longe_oe_esferico").value),
+            longe_oe_cilindrico: parseNumero(document.getElementById("longe_oe_cilindrico").value),
+            longe_oe_eixo: parseNumero(document.getElementById("longe_oe_eixo").value),
+            longe_oe_dnp: parseNumero(document.getElementById("longe_oe_dnp").value),
+            // PERTO OD
+            perto_od_esferico: parseNumero(document.getElementById("perto_od_esferico").value),
+            perto_od_cilindrico: parseNumero(document.getElementById("perto_od_cilindrico").value),
+            perto_od_eixo: parseNumero(document.getElementById("perto_od_eixo").value),
+            perto_od_dnp: parseNumero(document.getElementById("perto_od_dnp").value),
+            perto_od_co: parseNumero(document.getElementById("perto_od_co").value),
+            // PERTO OE
+            perto_oe_esferico: parseNumero(document.getElementById("perto_oe_esferico").value),
+            perto_oe_cilindrico: parseNumero(document.getElementById("perto_oe_cilindrico").value),
+            perto_oe_eixo: parseNumero(document.getElementById("perto_oe_eixo").value),
+            perto_oe_dnp: parseNumero(document.getElementById("perto_oe_dnp").value),
+            // ADIÇÃO
+            adicao: parseNumero(document.getElementById("adicao").value)
+        };
+
+        // validação mínima
+        if (!dados.doutor) {
+            alert("Informe o doutor.");
+            return;
+        }
+
+        if (!osEdicaoId || isNaN(osEdicaoId)) {
+            ipcRenderer.send("salvar-ordem-servico", dados);
+        } else {
+            ipcRenderer.send("atualizar-os", dados);
+        }
+
+    }
+
+    // =======================
+    // EDITAR OS
+    // =======================
+
+    ipcRenderer.on("os-detalhe", (event, os) => {
+
+        document.getElementById("doutor").value = os.doutor || "";
+        document.getElementById("dataEntrega").value = os.dataEntrega || "";
+        document.getElementById("previsaoEntrega").value = os.previsaoEntrega || "";
+        document.getElementById("tipoLente").value = os.tipoLente || "";
+        document.getElementById("armacao").value = os.armacao || "";
+
+        document.getElementById("aroTotal").checked = os.aroTotal === 1;
+        document.getElementById("parafusada").checked = os.parafusada === 1;
+        document.getElementById("fioNylon").checked = os.fioNylon === 1;
+        // LONGE OD
+        setValor("longe_od_esferico", os.longe_od_esferico);
+        setValor("longe_od_cilindrico", os.longe_od_cilindrico);
+        setValor("longe_od_eixo", os.longe_od_eixo);
+        setValor("longe_od_dnp", os.longe_od_dnp);
+        setValor("longe_od_co", os.longe_od_co);
+        // LONGE OE
+        setValor("longe_oe_esferico", os.longe_oe_esferico);
+        setValor("longe_oe_cilindrico", os.longe_oe_cilindrico);
+        setValor("longe_oe_eixo", os.longe_oe_eixo);
+        setValor("longe_oe_dnp", os.longe_oe_dnp);
+        // PERTO OD
+        setValor("perto_od_esferico", os.perto_od_esferico);
+        setValor("perto_od_cilindrico", os.perto_od_cilindrico);
+        setValor("perto_od_eixo", os.perto_od_eixo);
+        setValor("perto_od_dnp", os.perto_od_dnp);
+        setValor("perto_od_co", os.perto_od_co);
+        // PERTO OE
+        setValor("perto_oe_esferico", os.perto_oe_esferico);
+        setValor("perto_oe_cilindrico", os.perto_oe_cilindrico);
+        setValor("perto_oe_eixo", os.perto_oe_eixo);
+        setValor("perto_oe_dnp", os.perto_oe_dnp);
+        setValor("adicao", os.adicao);
+        document.getElementById("adicao").value = os.adicao ?? "";
+    });
+
+    ipcRenderer.on("sucesso-os", (event, msg) => {
+        alert(msg);
+        window.location.href = "listaOS.html"; // redireciona para lista
+    });
+
+    ipcRenderer.on("erro-os", (event, msg) => {
+        alert(msg);
+        window.location.href = "listaOS.html"; // redireciona mesmo em erro
+    });
+
+    // =======================
+    // CALLBACK
+    // =======================
+    ipcRenderer.once("ordem-servico-salva", () => {
+        alert("Ordem de Serviço salva com sucesso!");
+        window.location.href = "listaOS.html";
+    });
+</script>
+
+</body>
+</html>

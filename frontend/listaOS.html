@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<style>
+    .destacar td {
+        background-color: yellow !important;
+        font-weight: bold;
+    }
+</style>
+<head>
+    <meta charset="UTF-8">
+    <title>Lista de Ordens de Serviço</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        th, td { text-align: center; }
+        .status-em { background-color: orange; color: white; }
+        .status-pronto { background-color: green; color: white; }
+        .status-entregue { background-color: blue; color: white; }
+    </style>
+</head>
+<body class="bg-light">
+
+<div >
+    <div class="card shadow">
+        <div class="card-header bg-dark text-warning text-center">
+            <h4>LISTA DE ORDENS DE SERVIÇO</h4>
+        </div>
+
+        <div class="card-body">
+            <button class="btn btn-secondary mb-3" onclick="voltar()">Voltar</button>
+            <button class="btn btn-success mb-3" onclick="listarOS()">Atualizar Lista</button>
+
+            <input type="text" id="buscaCliente" class="form-control mb-3" placeholder="Buscar por cliente..." oninput="filtrarTabela()">
+
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>ID OS</th>
+                    <th>Venda</th>
+                    <th>Doutor</th>
+                    <th>Data Entrega</th>
+                    <th>Previsão</th>
+                    <th>Tipo Lente</th>
+                    <th>Armação</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                </tr>
+                </thead>
+                <tbody id="tabela-os"></tbody>
+            </table>
+            <div class="d-flex justify-content-between mb-3">
+                <button class="btn btn-outline-secondary btn-sm" onclick="paginaAnterior()">Anterior</button>
+                <span id="paginaInfo"></span>
+                <button class="btn btn-outline-secondary btn-sm" onclick="proximaPagina()">Próxima</button>
+            </div>
+        </div>
+    </div>
+    <!-- Modal Detalhes OS -->
+    <div class="modal fade" id="modalOS" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-warning">
+                    <h5 class="modal-title">Detalhes da Ordem de Serviço</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="conteudoOS">
+                    <!-- detalhes da OS serão inseridos aqui via JS -->
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const { ipcRenderer } = require('electron');
+    let listaOS = [];
+    let listaFiltrada = [];
+    let paginaAtual = 1;
+    const itensPorPagina = 20;
+
+    document.addEventListener("DOMContentLoaded", () => {
+        listarOS();
+    });
+
+    ipcRenderer.on('lista-os', (event, lista) => {
+        listaOS = lista;
+        listaFiltrada = listaOS; // inicialmente sem filtro
+        paginaAtual = 1;
+        renderizarTabela();
+    });
+
+    function filtrarTabela() {
+        const termo = document.getElementById("buscaCliente").value.toLowerCase();
+        listaFiltrada = listaOS.filter(os => (os.nomeCliente || "").toLowerCase().includes(termo));
+        paginaAtual = 1;
+        renderizarTabela();
+    }
+
+    function voltar() {
+        window.location.href = "listaVenda.html";
+    }
+
+    function listarOS() {
+        ipcRenderer.send('listar-os');
+    }
+
+    function editarOS(id) {
+        localStorage.setItem("osEdicao", id);
+        window.location.href = "oculosOS.html";
+    }
+
+    //=================TABELA==================
+    //=========================================
+    function renderizarTabela() {
+        const tabela = document.getElementById("tabela-os");
+        tabela.innerHTML = "";
+
+        // cálculo da paginação
+        const inicio = (paginaAtual - 1) * itensPorPagina;
+        const fim = inicio + itensPorPagina;
+        const paginaItens = listaFiltrada.slice(inicio, fim);
+
+        paginaItens.forEach(os => {
+            const tr = document.createElement("tr");
+
+            let statusClass = "";
+            if (os.status === "EM_PRODUCAO") statusClass = "status-em";
+            else if (os.status === "PRONTO") statusClass = "status-pronto";
+            else if (os.status === "ENTREGUE") statusClass = "status-entregue";
+            tr.id = "os-" + os.id;
+            tr.innerHTML = `
+            <td>${os.id}</td>
+            <td>${os.vendaId}</td>
+            <td>${os.doutor || "-"}</td>
+            <td>${formatarData(os.dataEntrega || "-")}</td>
+            <td>${formatarData(os.previsaoEntrega || "-")}</td>
+            <td>${os.tipoLente || "-"}</td>
+            <td>${os.armacao || "-"}</td>
+            <td><span class="badge ${statusClass}">${os.status}</span></td>
+            <td>
+              <button class="btn btn-sm btn-info" onclick="verOS(${os.id})">Ver OS</button>
+              <button class="btn btn-sm btn-warning" onclick="editarOS(${os.id})">Editar</button>
+              <button class="btn btn-sm btn-primary" onclick="alterarStatus(${os.id}, 'PRONTO')">Pronta</button>
+              <button class="btn btn-sm btn-success" onclick="alterarStatus(${os.id}, 'ENTREGUE')">Entregue</button>
+            </td>
+        `;
+            tabela.appendChild(tr);
+        });
+        destacarOS();
+
+        // atualizar info da página
+        const totalPaginas = Math.ceil(listaFiltrada.length / itensPorPagina);
+        document.getElementById("paginaInfo").textContent = `Página ${paginaAtual} de ${totalPaginas}`;
+    }
+
+    function paginaAnterior() {
+        if (paginaAtual > 1) {
+            paginaAtual--;
+            renderizarTabela();
+        }
+    }
+
+    function proximaPagina() {
+        const totalPaginas = Math.ceil(listaFiltrada.length / itensPorPagina);
+        if (paginaAtual < totalPaginas) {
+            paginaAtual++;
+            renderizarTabela();
+        }
+    }
+
+    function alterarStatus(id, novoStatus) {
+        ipcRenderer.send("atualizar-os-status", { id, status: novoStatus });
+    }
+
+    //========= MODAL ========
+    function verOS(id) {
+        const os = listaOS.find(item => item.id === id);
+        if (!os) return;
+
+        const conteudo = `
+    <p><strong>ID OS:</strong> ${os.id}</p>
+    <p><strong>Cliente:</strong> ${os.nomeCliente || "-"}</p>
+    <p><strong>Venda:</strong> ${os.vendaId}</p>
+    <p><strong>Doutor:</strong> ${os.doutor || "-"}</p>
+    <p><strong>Data Entrega:</strong> ${formatarData(os.dataEntrega || "-")}</p>
+    <p><strong>Previsão:</strong> ${os.previsaoEntrega || "-"}</p>
+    <p><strong>Tipo de Lente:</strong> ${os.tipoLente || "-"}</p>
+    <p><strong>Armação:</strong> ${os.armacao || "-"}</p>
+    <p><strong>Tipo de Armação:</strong> ${
+            os.aroTotal ? "Aro Total" :
+                os.parafusada ? "Parafusada" :
+                    os.fioNylon ? "Fio de Nylon" :
+                        "-"
+        }</p>
+
+    <hr>
+
+    <h6>Longe OD</h6>
+    <p>
+        Esférico: ${formatarNumero(os.longe_od_esferico)},
+        Cilíndrico: ${formatarNumero(os.longe_od_cilindrico)},
+        Eixo: ${formatarNumero(os.longe_od_eixo)},
+        DNP: ${formatarNumero(os.longe_od_dnp)},
+        CO: ${formatarNumero(os.longe_od_co)}
+    </p>
+
+    <h6>Longe OE</h6>
+    <p>
+        Esférico: ${formatarNumero(os.longe_oe_esferico)},
+        Cilíndrico: ${formatarNumero(os.longe_oe_cilindrico)},
+        Eixo: ${formatarNumero(os.longe_oe_eixo)},
+        DNP: ${formatarNumero(os.longe_oe_dnp)}
+    </p>
+
+    <h6>Perto OD</h6>
+    <p>
+        Esférico: ${formatarNumero(os.perto_od_esferico)},
+        Cilíndrico: ${formatarNumero(os.perto_od_cilindrico)},
+        Eixo: ${formatarNumero(os.perto_od_eixo)},
+        DNP: ${formatarNumero(os.perto_od_dnp)},
+        CO: ${formatarNumero(os.perto_od_co)}
+    </p>
+
+    <h6>Perto OE</h6>
+    <p>
+        Esférico: ${formatarNumero(os.perto_oe_esferico)},
+        Cilíndrico: ${formatarNumero(os.perto_oe_cilindrico)},
+        Eixo: ${formatarNumero(os.perto_oe_eixo)},
+        DNP: ${formatarNumero(os.perto_oe_dnp)}
+    </p>
+
+    <p><strong>Adição:</strong> ${formatarNumero(os.adicao)}</p>
+
+    <hr>
+
+    <p><strong>Status:</strong> ${os.status}</p>
+    `;
+
+        document.getElementById("conteudoOS").innerHTML = conteudo;
+
+        const modal = new bootstrap.Modal(document.getElementById("modalOS"));
+        modal.show();
+    }
+
+    //========= FORMATAR NUMERO ============
+    function formatarNumero(valor) {
+        if (valor === null || valor === undefined || valor === "") return "-";
+
+        const numero = Number(valor);
+
+        if (isNaN(numero)) return valor;
+
+        // plano
+        if (numero === 0) return "PL";
+
+        // inteiro (não mostra ,00)
+        if (Number.isInteger(numero)) {
+            return numero.toString();
+        }
+
+        // decimal
+        return numero.toFixed(2).replace(".", ",");
+    }
+
+    function destacarOS() {
+        const osSelecionada = localStorage.getItem("osSelecionada");
+
+        if (!osSelecionada) return;
+
+        const elemento = document.getElementById("os-" + osSelecionada);
+
+        if (elemento) {
+            elemento.scrollIntoView({ behavior: "smooth", block: "center" });
+            elemento.classList.add("destacar");
+        }
+
+        localStorage.removeItem("osSelecionada");
+    }
+
+    function formatarData(data) {
+        if (!data) return "-";
+        const d = new Date(data);
+        return d.toLocaleDateString("pt-BR");
+    }
+
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

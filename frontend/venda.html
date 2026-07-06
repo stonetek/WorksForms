@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<style>
+    .uppercase {
+        text-transform: uppercase;
+    }
+</style>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Venda</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-success text-white text-center">
+            <h4>Nova Venda</h4>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label>Vendedor Responsável</label>
+                <select id="vendedor" class="form-control">
+                    <option value="">Selecione um vendedor</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label>Cliente</label>
+                <input id="cliente" class="form-control" readonly>
+            </div>
+
+            <div class="mb-3">
+                <label>Descrição do Produto</label>
+                <input type="text" id="produto" class="form-control uppercase">
+            </div>
+
+            <div class="mb-3">
+                <label>Valor da Venda</label>
+                <input id="valor" type="number" class="form-control">
+            </div>
+
+            <div class="mb-3">
+                <label>Possui entrada?</label><br>
+                <input type="radio" name="temEntrada" value="nao" checked> Não
+                <input type="radio" name="temEntrada" value="sim"> Sim
+            </div>
+
+            <div id="campoEntrada" style="display:none; margin-top:10px;">
+                <label>Valor da entrada:</label>
+                <input type="number" id="entrada" step="0.01" min="0" placeholder="R$ 0,00">
+            </div>
+
+
+            <div class="mb-3">
+                <label>Forma de Pagamento</label>
+                <select id="formaPagamento" class="form-control" onchange="verificarParcelamento()">
+                    <option>Dinheiro</option>
+                    <option>Pix</option>
+                    <option>Cartão Débito</option>
+                    <option>Cartão Crédito</option>
+                    <option>Promissória</option>
+                </select>
+            </div>
+
+            <div id="parcelamento" style="display:none;">
+                <h5>Parcelamento</h5>
+                <div class="mb-3">
+                    <label>Quantidade de Parcelas</label>
+                    <input id="qtdParcelas" type="number" class="form-control">
+                </div>
+            </div>
+
+            <div id="listaParcelas"></div>
+
+            <div class="d-grid gap-2">
+                <button class="btn btn-primary" onclick="salvarVenda()">Salvar Venda</button>
+                <button class="btn btn-primary" onclick="irParaLista()">Lista de Vendas</button>
+                <button class="btn btn-primary" onclick="voltar()">Voltar</button>
+            </div>
+
+
+        </div>
+    </div>
+</div>
+
+<script>
+    const { ipcRenderer } = require('electron');
+
+    function irParaLista() {
+        window.location.href = "listaVenda.html";
+    }
+
+    function voltar() {
+        window.location.href = "lista.html";
+    }
+
+    function carregarVendedores() {
+        ipcRenderer.send("listar-vendedores-ativos");
+    }
+
+    ipcRenderer.on("lista-vendedores-ativos", (event, vendedores) => {
+        const select = document.getElementById("vendedor");
+        select.innerHTML = '<option value="">Selecione um vendedor</option>';
+
+        vendedores.forEach(vendedor => {
+            const option = document.createElement("option");
+            option.value = vendedor.id;
+            option.textContent = vendedor.nome;
+            option.dataset.nome = vendedor.nome;
+            select.appendChild(option);
+        });
+    });
+
+    // Carrega cliente do localStorage
+    const cliente = JSON.parse(localStorage.getItem("clienteVenda"));
+    document.getElementById("cliente").value = cliente.nomeCompleto;
+
+    function verificarParcelamento() {
+        const forma = document.getElementById("formaPagamento").value;
+        const divParcelamento = document.getElementById("parcelamento");
+        const lista = document.getElementById("listaParcelas");
+
+        if (forma === "Cartão Crédito" || forma === "Promissória") {
+            divParcelamento.style.display = "block";
+        } else {
+            divParcelamento.style.display = "none";
+
+            // 💥 limpa parcelas quando sair do modo parcelado
+            lista.innerHTML = "";
+            document.getElementById("qtdParcelas").value = "";
+        }
+    }
+
+    function salvarVenda() {
+        const entrada = parseFloat(document.getElementById("entrada").value) || 0;
+        const vendedorSelect = document.getElementById("vendedor");
+        const vendedorSelecionado = vendedorSelect.options[vendedorSelect.selectedIndex];
+
+        const dados = {
+            vendedorId: parseInt(vendedorSelect.value) || null,
+            nomeVendedor: vendedorSelecionado ? vendedorSelecionado.dataset.nome : "",
+            clienteId: cliente.id,
+            nomeCliente: cliente.nomeCompleto,
+            produto: document.getElementById("produto").value,
+            valorTotal: parseFloat(document.getElementById("valor").value) || 0,
+            formaPagamento: document.getElementById("formaPagamento").value,
+            entrada: entrada,
+            parcelas: []
+        };
+
+        if (dados.formaPagamento === "Cartão Crédito" || dados.formaPagamento === "Promissória") {
+            const valores = document.querySelectorAll(".valorParcela");
+            const datas = document.querySelectorAll(".dataParcela");
+
+            valores.forEach((input, index) => {
+                dados.parcelas.push({
+                    numero: index + 1, // número da parcela
+                    valor: parseFloat(input.value),
+                    vencimento: datas[index].value
+                });
+            });
+        }
+
+        if (!dados.vendedorId) {
+            alert("Selecione o vendedor responsável pela venda!");
+            return;
+        }
+
+        if (!dados.valorTotal || !dados.produto) {
+            alert("Preencha os campos obrigatórios!");
+            return;
+        }
+        console.log(dados);
+
+        ipcRenderer.send("salvar-venda", dados);
+    }
+
+    window.onload = () => {
+        carregarVendedores();
+        document.getElementById("qtdParcelas").addEventListener("input", gerarParcelas);
+        document.getElementById("valor").addEventListener("input", gerarParcelas);
+    };
+
+
+    //=================================================================
+    //================= GERADOR DE PARCELAS ===========================
+    //=================================================================
+
+    function gerarParcelas() {
+        const qtd = parseInt(document.getElementById("qtdParcelas").value);
+        const valorTotal = parseFloat(document.getElementById("valor").value);
+        const entrada = parseFloat(document.getElementById("entrada").value) || 0;
+        const lista = document.getElementById("listaParcelas");
+
+        lista.innerHTML = "";
+
+        if (!qtd || !valorTotal) return;
+
+        // 👇 desconta a entrada do valor total
+        const saldo = valorTotal - entrada;
+
+        if (saldo <= 0) {
+            alert("O valor da entrada não pode ser maior ou igual ao valor total da venda.");
+            return;
+        }
+
+        const valorParcela = (saldo / qtd).toFixed(2);
+
+        const hoje = new Date();
+        const diaBase = hoje.getDate();
+
+        for (let i = 1; i <= qtd; i++) {
+            const data = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
+            const ultimoDia = new Date(data.getFullYear(), data.getMonth() + 1, 0).getDate();
+            const diaFinal = Math.min(diaBase, ultimoDia);
+            data.setDate(diaFinal);
+
+            const dataFormatada = data.toISOString().split("T")[0];
+
+            lista.innerHTML += `
+            <div class="card p-2 mb-2">
+                <strong>Parcela ${i}</strong>
+                <input type="number" class="form-control mb-1 valorParcela" value="${valorParcela}">
+                <input type="date" class="form-control dataParcela" value="${dataFormatada}">
+            </div>
+        `;
+        }
+    }
+
+
+
+    ipcRenderer.once("venda-salva", () => {
+        window.location.href = "listaVenda.html";
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const radios = document.getElementsByName("temEntrada");
+        const campoEntrada = document.getElementById("campoEntrada");
+
+        radios.forEach(radio => {
+            radio.addEventListener("change", () => {
+                if (radio.value === "sim") {
+                    campoEntrada.style.display = "block";
+                } else {
+                    campoEntrada.style.display = "none";
+                    document.getElementById("entrada").value = ""; // limpa se escolher "Não"
+                }
+            });
+        });
+    });
+
+
+
+</script>
+
+</body>
+</html>

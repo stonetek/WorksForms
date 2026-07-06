@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Cadastro de Vendedor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-success text-white text-center">
+            <h4>Cadastro de Vendedor</h4>
+        </div>
+
+        <div class="card-body">
+            <div class="mb-3">
+                <label>Nome do Vendedor</label>
+                <input id="nome" class="form-control" autofocus>
+            </div>
+
+            <div class="mb-3">
+                <label class="d-block">Status</label>
+                <input type="radio" name="ativo" value="1" checked> Ativo
+                <input type="radio" name="ativo" value="0" class="ms-3"> Inativo
+            </div>
+
+            <div class="d-grid gap-2">
+                <button class="btn btn-success" onclick="salvar()">Salvar Vendedor</button>
+                <button class="btn btn-secondary" onclick="voltar()">Voltar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { ipcRenderer } = require('electron');
+
+    document.getElementById("nome").addEventListener("input", (event) => {
+        event.target.value = event.target.value.toUpperCase();
+    });
+
+    function salvar() {
+        const nome = document.getElementById("nome").value.trim();
+        const ativo = document.querySelector('input[name="ativo"]:checked').value === "1";
+
+        if (!nome) {
+            alert("Informe o nome do vendedor!");
+            return;
+        }
+
+        ipcRenderer.send("salvar-vendedor", { nome, ativo });
+    }
+
+    function voltar() {
+        window.location.href = "listaVendedores.html";
+    }
+
+    ipcRenderer.on("vendedor-salvo", () => {
+        alert("Vendedor salvo com sucesso!");
+        window.location.href = "listaVendedores.html";
+    });
+
+    ipcRenderer.on("erro-vendedor", (event, msg) => {
+        alert("Erro: " + msg);
+    });
+</script>
+
+</body>
+</html>

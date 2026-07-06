@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Lista de Vendas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .linha-selecionada {
+            background-color: #198754 !important;
+            color: white;
+            font-weight: bold;
+        }
+        th, td {
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+<div>
+    <div class="card shadow">
+        <div class="card-header bg-success text-white text-center">
+            <h4>LISTA DE VENDAS</h4>
+        </div>
+
+        <div class="card-body">
+            <button class="btn btn-secondary mb-3" onclick="voltar()">Voltar</button>
+            <button class="btn btn-success mb-3" onclick="listarVendas()">Atualizar Lista</button>
+            <input
+                    type="text"
+                    id="buscaNome"
+                    class="form-control mb-3"
+                    placeholder="Buscar por nome do cliente..."
+                    oninput="filtrarLista()"
+            />
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Vendedor</th>
+                    <th>Valor Total</th>
+                    <th>Nº Parcela</th>
+                    <th>Valor Parcela</th>
+                    <th>Vencimento</th>
+                    <th>Situação</th>
+                    <th>Entrada</th>
+                    <th>Ordem de Serviço</th>
+                </tr>
+                </thead>
+                <tbody id="tabela-vendas"></tbody>
+            </table>
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <button id="btnAnterior" class="btn btn-secondary" onclick="paginaAnterior()">← Anterior</button>
+                <span id="pagina-info"></span>
+                <button id="btnProximo" class="btn btn-secondary" onclick="proximaPagina()">Próxima →</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { ipcRenderer } = require('electron');
+    let listaGlobal = [];
+    let paginaAtual = 1;
+    let listaFiltrada = [];
+    const registrosPorPagina = 10;
+
+    function voltar() {
+        window.location.href = "lista.html";
+    }
+
+    function listarVendas() {
+        ipcRenderer.send('listar-vendas');
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        listarVendas();
+    });
+
+    ipcRenderer.on('lista-vendas', (event, lista) => {
+        listaGlobal = lista;
+        renderizarTabela(listaGlobal.slice(0, 5)); // 👈 mostra só 5
+    });
+
+    //==== TABELA ====
+
+    function renderizarTabela(lista) {
+
+        const tabela = document.getElementById("tabela-vendas");
+        tabela.innerHTML = "";
+
+        listaFiltrada = montarListaTabela(lista);
+
+        const totalPaginas = Math.max(1, Math.ceil(listaFiltrada.length / registrosPorPagina));
+
+        if (paginaAtual > totalPaginas) {
+            paginaAtual = totalPaginas;
+        }
+
+        const inicio = (paginaAtual - 1) * registrosPorPagina;
+        const fim = inicio + registrosPorPagina;
+
+        const pagina = listaFiltrada.slice(inicio, fim);
+
+        pagina.forEach(item => {
+
+            const { venda, parcela, index } = item;
+
+            const tr = document.createElement("tr");
+
+            const botaoOS = venda.ordem_servico
+                ? `<button class="btn btn-info btn-sm"
+                    onclick="verOS(${venda.ordem_servico.id})">
+                    Ver OS
+                   </button>`
+                : `<button class="btn btn-primary btn-sm"
+                    onclick='criarOS(${venda.id}, ${JSON.stringify(venda.nomeCliente)})'>
+                    Criar OS
+                   </button>`;
+
+            if (parcela) {
+
+                tr.innerHTML = `
+
+                    <td>${index === 0 ? venda.nomeCliente : ""}</td>
+
+                    <td>${index === 0 ? (venda.nomeVendedor || "-") : ""}</td>
+
+                    <td>
+                        ${index === 0
+                                    ? `R$ ${venda.valorTotal.toFixed(2)}`
+                                    : ""
+                                }
+                    </td>
+
+                    <td>${parcela.numeroParcela}</td>
+
+                    <td>
+                        R$ ${parcela.valorParcela.toFixed(2)}
+                    </td>
+
+                    <td>${formatarData(parcela.dataVencimento)}</td>
+
+                    <td>
+                        ${
+                                    parcela.pago === 1
+                                        ? `<button class="btn btn-success btn-sm"
+                                    onclick='verComprovante(${JSON.stringify(parcela.comprovante)})'>
+                                    Ver
+                                   </button>`
+                                        : `<button class="btn btn-warning btn-sm"
+                                    onclick="marcarComoPago(${parcela.id})">
+                                    Pagar
+                                   </button>`
+                                }
+                    </td>
+
+                    <td>${index === 0 ? `R$ ${venda.entrada.toFixed(2)}` : ""}</td>
+
+                    <td>
+                        ${
+                    index === 0
+                        ? botaoOS
+                        : ""
+                            }
+                </td>
+            `;
+            } else {
+                tr.innerHTML = `
+                    <td>${venda.nomeCliente}</td>
+                    <td>${venda.nomeVendedor || "-"}</td>
+                    <td>R$ ${venda.valorTotal.toFixed(2)}</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>Pago na venda</td>
+                    <td>R$ ${(venda.entrada || 0).toFixed(2)}</td>
+                    <td>${botaoOS}</td>
+                `;
+            }
+
+            tabela.appendChild(tr);
+        });
+
+        // INFO PAGINA
+        document.getElementById("pagina-info").textContent =
+            `Página ${paginaAtual} de ${totalPaginas}`;
+
+        // BOTÕES
+        document.getElementById("btnAnterior").disabled = paginaAtual === 1;
+        document.getElementById("btnProximo").disabled = paginaAtual === totalPaginas;
+    }
+
+    function paginaAnterior() {
+        if (paginaAtual > 1) {
+            paginaAtual--;
+            renderizarTabela(listaGlobal); // importante!
+        }
+    }
+
+    function proximaPagina() {
+        const totalPaginas = Math.ceil(listaFiltrada.length / registrosPorPagina);
+        if (paginaAtual < totalPaginas) {
+            paginaAtual++;
+            renderizarTabela(listaGlobal);
+        }
+    }
+
+
+    function montarListaTabela(lista) {
+        const resultado = [];
+
+        lista.forEach(venda => {
+
+            if (venda.parcelas && venda.parcelas.length > 0) {
+
+                venda.parcelas.forEach((parcela, index) => {
+                    resultado.push({
+                        venda,
+                        parcela,
+                        index
+                    });
+                });
+
+            } else {
+                resultado.push({
+                    venda,
+                    parcela: null,
+                    index: 0
+                });
+            }
+
+        });
+
+        return resultado;
+    }
+
+    //============CRIAR OS ======================
+    //===========================================
+    function criarOS(vendaId, nomeCliente = "") {
+        localStorage.removeItem("osEdicao");
+        localStorage.setItem("vendaOS", vendaId);
+        localStorage.setItem("osClienteNome", nomeCliente || "Não informado");
+        window.location.href = "oculosOS.html";
+    }
+
+    function verOS(osId) {
+        // redireciona para página de visualização da OS
+        localStorage.setItem("osSelecionada", osId);
+        window.location.href = "listaOS.html";
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const osSelecionada = localStorage.getItem("osSelecionada");
+        if (osSelecionada) {
+            const elemento = document.getElementById("os-" + osSelecionada);
+            if (elemento) {
+                elemento.scrollIntoView({ behavior: "smooth", block: "center" });
+                elemento.classList.add("destacar");
+            }
+        }
+    });
+
+    function marcarComoPago(parcelaId) {
+
+        const confirmar = confirm(
+            "⚠️ ATENÇÃO!\n\n" +
+            "Após marcar como PAGO, essa ação não poderá ser desfeita.\n\n" +
+            "Deseja continuar?"
+        );
+
+        if (!confirmar) return;
+
+        ipcRenderer.send("selecionar-comprovante", parcelaId);
+    }
+
+    function verComprovante(caminho) {
+        ipcRenderer.send("abrir-comprovante", caminho);
+    }
+
+    //===== FORMATAR DATA ====
+    function formatarData(data) {
+        if (!data) return "-";
+        const d = new Date(data);
+        return d.toLocaleDateString("pt-BR");
+    }
+
+    function filtrarLista() {
+        const termo = document.getElementById("buscaNome").value.toLowerCase();
+
+        const filtrado = listaGlobal.filter(v =>
+            v.nomeCliente.toLowerCase().includes(termo)
+        );
+
+        renderizarTabela(filtrado.slice(0, 3)); // 👈 mantém limite de 5
+    }
+
+    function limparFormulario() {
+        // limpa inputs comuns (menos o cliente)
+        document.getElementById("produto").value = "";
+        document.getElementById("valor").value = "";
+        document.getElementById("formaPagamento").value = "Dinheiro";
+
+        // limpa parcelamento
+        document.getElementById("qtdParcelas").value = "";
+        document.getElementById("listaParcelas").innerHTML = "";
+        document.getElementById("parcelamento").style.display = "none";
+
+        // mantém cliente
+        if (cliente) {
+            document.getElementById("cliente").value = cliente.nomeCompleto;
+        }
+    }
+
+    ipcRenderer.once("venda-salva", () => {
+        limparFormulario();
+        alert("Venda salva com sucesso!");
+    });
+</script>
+
+</body>
+</html>

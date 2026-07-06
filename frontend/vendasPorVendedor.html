@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Vendas por Vendedor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        th, td {
+            text-align: center;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+<div>
+    <div class="card shadow">
+        <div class="card-header bg-success text-white text-center">
+            <h4>VENDAS POR VENDEDOR</h4>
+        </div>
+
+        <div class="card-body">
+            <button class="btn btn-secondary mb-3" onclick="voltar()">Voltar</button>
+
+            <h5 id="nomeVendedor" class="mb-3"></h5>
+
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label>Mês</label>
+                    <select id="mes" class="form-control" onchange="buscarPeriodoSelecionado()"></select>
+                </div>
+
+                <div class="col-md-4">
+                    <label>Ano</label>
+                    <select id="ano" class="form-control" onchange="buscarPeriodoSelecionado()"></select>
+                </div>
+
+                <div class="col-md-4 d-flex align-items-end">
+                    <button class="btn btn-success w-100" onclick="buscarPeriodoSelecionado()">Buscar</button>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <strong id="periodoAtual"></strong>
+                <span id="totalPeriodo" class="ms-3"></span>
+            </div>
+
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Cliente</th>
+                    <th>Produto</th>
+                    <th>Valor Total</th>
+                    <th>Entrada</th>
+                    <th>Forma de Pagamento</th>
+                    <th>Parcelas</th>
+                    <th>OS</th>
+                </tr>
+                </thead>
+                <tbody id="tabela-vendas"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { ipcRenderer } = require('electron');
+    const nomesMeses = [
+        "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+        "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+    ];
+
+    let vendedor = null;
+    let carregandoSelects = false;
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const vendedorRaw = localStorage.getItem("vendedorVendas");
+
+        if (!vendedorRaw) {
+            alert("Selecione um vendedor para visualizar as vendas.");
+            window.location.href = "listaVendedores.html";
+            return;
+        }
+
+        vendedor = JSON.parse(vendedorRaw);
+        document.getElementById("nomeVendedor").textContent = "Vendedor: " + vendedor.nome;
+
+        const hoje = new Date();
+        buscarVendas(hoje.getFullYear(), hoje.getMonth() + 1, true);
+    });
+
+    ipcRenderer.on("vendas-por-vendedor", (event, resposta) => {
+        if (!resposta.possuiVenda) {
+            alert("Não existe venda no sistema para esse vendedor.");
+            window.location.href = "listaVendedores.html";
+            return;
+        }
+
+        preencherSelects(resposta.periodos, resposta.periodoCarregado);
+
+        if (resposta.fallbackUsado) {
+            alert("Não há cadastro de vendas para esse vendedor no mês atual. Será carregado o mês mais próximo com venda salva.");
+        }
+
+        renderizarTabela(resposta.vendas, resposta.periodoCarregado);
+    });
+
+    ipcRenderer.on("erro-vendedor", (event, msg) => {
+        alert("Erro: " + msg);
+    });
+
+    function voltar() {
+        window.location.href = "listaVendedores.html";
+    }
+
+    function buscarVendas(ano, mes, usarFallback) {
+        ipcRenderer.send("listar-vendas-por-vendedor", {
+            vendedorId: vendedor.id,
+            ano,
+            mes,
+            usarFallback
+        });
+    }
+
+    function buscarPeriodoSelecionado() {
+        if (carregandoSelects) return;
+
+        const ano = parseInt(document.getElementById("ano").value);
+        const mes = parseInt(document.getElementById("mes").value);
+
+        if (!ano || !mes) return;
+
+        buscarVendas(ano, mes, false);
+    }
+
+    function preencherSelects(periodos, periodoCarregado) {
+        const selectMes = document.getElementById("mes");
+        const selectAno = document.getElementById("ano");
+        const anos = [...new Set(periodos.map(periodo => periodo.ano))];
+
+        carregandoSelects = true;
+
+        selectMes.innerHTML = "";
+        nomesMeses.forEach((nome, index) => {
+            const option = document.createElement("option");
+            option.value = index + 1;
+            option.textContent = nome;
+            selectMes.appendChild(option);
+        });
+
+        selectAno.innerHTML = "";
+        anos.forEach(ano => {
+            const option = document.createElement("option");
+            option.value = ano;
+            option.textContent = ano;
+            selectAno.appendChild(option);
+        });
+
+        selectMes.value = periodoCarregado.mes;
+        selectAno.value = periodoCarregado.ano;
+
+        carregandoSelects = false;
+    }
+
+    function renderizarTabela(vendas, periodo) {
+        const tabela = document.getElementById("tabela-vendas");
+        tabela.innerHTML = "";
+
+        document.getElementById("periodoAtual").textContent =
+            `${nomesMeses[periodo.mes - 1]} de ${periodo.ano}`;
+
+        const totalVendas = vendas.reduce((total, venda) => total + (venda.valorTotal || 0), 0);
+        document.getElementById("totalPeriodo").textContent =
+            `${vendas.length} venda(s) - Total: R$ ${totalVendas.toFixed(2)}`;
+
+        if (!vendas.length) {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td colspan="8">Nenhuma venda encontrada para o período selecionado.</td>`;
+            tabela.appendChild(tr);
+            return;
+        }
+
+        vendas.forEach(venda => {
+            const tr = document.createElement("tr");
+            const totalParcelas = venda.parcelas ? venda.parcelas.length : 0;
+            const os = venda.ordem_servico ? `OS ${venda.ordem_servico.id}` : "-";
+
+            tr.innerHTML = `
+                <td>${formatarData(venda.dataVenda)}</td>
+                <td>${venda.nomeCliente || "-"}</td>
+                <td>${venda.produto || "-"}</td>
+                <td>R$ ${(venda.valorTotal || 0).toFixed(2)}</td>
+                <td>R$ ${(venda.entrada || 0).toFixed(2)}</td>
+                <td>${venda.formaPagamento || "-"}</td>
+                <td>${totalParcelas || "-"}</td>
+                <td>${os}</td>
+            `;
+
+            tabela.appendChild(tr);
+        });
+    }
+
+    function formatarData(data) {
+        if (!data) return "-";
+        const d = new Date(data);
+        return isNaN(d) ? data : d.toLocaleDateString("pt-BR");
+    }
+</script>
+
+</body>
+</html>

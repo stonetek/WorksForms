@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<style>
+    .linha-selecionada {
+        background-color: #198754 !important; /* verde bonito */
+        color: white;
+        font-weight: bold;
+        transition: 0.2s;
+    }
+    td.cpf, td.cidade {
+        text-align: center;
+
+
+
+
+    }
+
+</style>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Lista de Registros</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        .linha-selecionada {
+            background-color: #198754 !important;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+
+<div>
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white text-center">
+            <h4>LISTA DE REGISTROS</h4>
+        </div>
+
+        <div class="card-body">
+
+            <button class="btn btn-secondary mb-3" onclick="voltar()">
+                Voltar
+            </button>
+
+            <button class="btn btn-success mb-3" onclick="listar()">
+                Atualizar Lista
+            </button>
+
+            <input class="form-control mb-3" placeholder="Buscar por nome ou CPF" oninput="buscar(this.value)">
+
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th class="text-center">CPF</th>
+                    <th class="text-center">Cidade</th>
+                    <th>Data Cadastro</th>
+                </tr>
+                </thead>
+                <tbody id="tabela"></tbody>
+            </table>
+
+            <div class="d-flex justify-content-between align-items-center mt-3">
+
+                <button id="btnAnterior" class="btn btn-secondary" onclick="paginaAnterior()">
+                    ← Anterior
+                </button>
+
+                <span id="pagina-info" class="fw-bold">
+                    Página 1 de 1
+                </span>
+
+                <button id="btnProximo" class="btn btn-secondary" onclick="proximaPagina()">
+                    Próxima →
+                </button>
+
+            </div>
+
+            <button class="btn btn-info w-100 mt-2" onclick="abrirVenda()">
+                Venda
+            </button>
+
+
+            <button class="btn btn-danger w-100 mt-2" onclick="gerarPDF()">
+                Gerar PDF do Selecionado
+            </button>
+
+            <button class="btn btn-warning w-100 mt-2" onclick="editar()">
+                Editar Registro
+            </button>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    const { ipcRenderer } = require('electron');
+
+    let listaGlobal = [];
+    let fichaSelecionada = null;
+
+    // =======================
+    // NAVEGAÇÃO
+    // =======================
+    function voltar() {
+        window.location.href = "index.html";
+    }
+
+    // =======================
+    // LISTAR
+    // =======================
+    let paginaAtual = 1;
+    let listaFiltrada = [];
+    const registrosPorPagina = 10;
+
+    function listar() {
+        ipcRenderer.send('listar-fichas');
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        listar();
+    });
+
+    ipcRenderer.on('lista-fichas', (event, lista) => {
+        listaGlobal = lista;
+        listaFiltrada = listaGlobal; // inicialmente mostra tudo
+        paginaAtual = 1;
+        renderizarTabela();
+    });
+
+    //================ TABELA=====================
+    //============================================
+    function renderizarTabela() {
+        const tabela = document.getElementById("tabela");
+        tabela.innerHTML = "";
+
+        const inicio = (paginaAtual - 1) * registrosPorPagina;
+        const fim = inicio + registrosPorPagina;
+        const pagina = listaFiltrada.slice(inicio, fim);
+
+        pagina.forEach((f) => {
+            const tr = document.createElement("tr");
+            tr.style.cursor = "pointer";
+
+            tr.innerHTML = `
+      <td>${f.id}</td>
+      <td>${f.nomeCompleto}</td>
+      <td class="cpf">${f.cpf}</td>
+      <td class="cidade">${f.cidade}</td>
+      <td>${formatarData(f.dataCadastro)}</td>
+    `;
+
+            tr.addEventListener("click", () => selecionar(f, tr));
+
+            if (fichasSelecionadas.find(x => x.id === f.id)) {
+                tr.classList.add("linha-selecionada");
+            }
+
+            tabela.appendChild(tr);
+        });
+
+        // Atualiza info da página
+        const paginaInfo = document.getElementById("pagina-info");
+        const totalPaginas = Math.max(1, Math.ceil(listaFiltrada.length / registrosPorPagina));
+        paginaInfo.textContent = `Página ${paginaAtual} de ${totalPaginas}`;
+        document.getElementById("btnAnterior").disabled = paginaAtual === 1;
+        document.getElementById("btnProximo").disabled = paginaAtual === totalPaginas;
+    }
+
+    function paginaAnterior() {
+        if (paginaAtual > 1) {
+            paginaAtual--;
+            renderizarTabela();
+        }
+    }
+
+    function proximaPagina() {
+        const totalPaginas = Math.ceil(listaFiltrada.length / registrosPorPagina);
+        if (paginaAtual < totalPaginas) {
+            paginaAtual++;
+            renderizarTabela();
+        }
+    }
+
+    // Busca integrada com paginação
+    function buscar(texto) {
+        const termo = texto.toLowerCase();
+        listaFiltrada = listaGlobal.filter(f =>
+            (f.nomeCompleto || "").toLowerCase().includes(termo) ||
+            (f.cpf || "").includes(texto)
+        );
+        paginaAtual = 1; // sempre volta para a primeira página ao buscar
+        renderizarTabela();
+    }
+
+
+    //=== EDITAR ===
+    function editar() {
+        if (fichasSelecionadas.length === 0) {
+            alert("Selecione um registro!");
+            return;
+        }
+
+        if (fichasSelecionadas.length > 1) {
+            alert("Para editar, selecione apenas um registro.");
+            return;
+        }
+
+        // pega o único registro selecionado
+        localStorage.setItem("fichaEditar", JSON.stringify(fichasSelecionadas[0]));
+        window.location.href = "index.html";
+    }
+
+
+    // =======================
+    // SELECIONAR
+    // =======================
+    let fichasSelecionadas = [];
+
+    function selecionar(ficha, elemento) {
+        const existe = fichasSelecionadas.some(f => f.id === ficha.id);
+
+        if (existe) {
+            fichasSelecionadas = fichasSelecionadas.filter(f => f.id !== ficha.id);
+            elemento.classList.remove("linha-selecionada");
+        } else {
+            fichasSelecionadas.push(ficha);
+            elemento.classList.add("linha-selecionada");
+        }
+
+        console.log("Selecionados:", fichasSelecionadas);
+    }
+
+    // =======================
+    // PDF
+    // =======================
+    function gerarPDF() {
+        console.log("Selecionados:", fichasSelecionadas);
+        if (fichasSelecionadas.length === 0) {
+            alert("Selecione ao menos um registro!");
+            return;
+        }
+        ipcRenderer.send('gerar-pdf-multiplo', fichasSelecionadas);
+    }
+
+    ///// Format Data
+
+    function formatarData(data) {
+        if (!data) return "";
+
+        try {
+            const d = new Date(data);
+            if (isNaN(d)) return data; // se não conseguir converter, mostra bruto
+
+            return d.toLocaleDateString('pt-BR') + " " + d.toLocaleTimeString('pt-BR');
+        } catch {
+            return data;
+        }
+    }
+
+
+    //======== VENDA ========
+
+    function abrirVenda() {
+        if (fichasSelecionadas.length === 0) {
+            alert("Selecione um registro!");
+            return;
+        }
+
+        if (fichasSelecionadas.length > 1) {
+            alert("Selecione apenas um registro para abrir a venda.");
+            return;
+        }
+
+        const cliente = fichasSelecionadas[0];
+
+        // Armazena no localStorage para passar para a tela de venda
+        localStorage.setItem("clienteVenda", JSON.stringify(cliente));
+
+        // Redireciona para a tela de venda
+        window.location.href = "venda.html";
+    }
+
+
+
+</script>
+
+</body>
+</html>
